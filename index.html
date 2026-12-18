@@ -340,8 +340,8 @@ $("confirmYes").onclick=()=>{addMsg("Visitor confirmed: "+$("capText").textConte
  $("status").textContent="Confirmed by visitor — safe for staff to act on this caption."};
 $("confirmAgain").onclick=()=>{$("status").textContent="Not confirmed — sign again closer to camera, or type below. Staff should not act on an unconfirmed caption.";
  $("reply").focus()};
-$("bookInterpreter").onclick=()=>{deskReply("I will book a qualified interpreter for you.",true);
- $("summaryOut").textContent="Interpreter request — "+scene+" desk, "+new Date().toLocaleString()+"\nVisitor said: "+($("capText").textContent||"—")+"\nHand this note to accessibility services. AI captions are a bridge, not a replacement for a qualified interpreter.";
+$("bookInterpreter").onclick=()=>{const visitorSaid=$("capText").textContent||"—";deskReply("I will book a qualified interpreter for you.",true);
+ $("summaryOut").textContent="Interpreter request — "+scene+" desk, "+new Date().toLocaleString()+"\nVisitor said: "+visitorSaid+"\nHand this note to accessibility services. AI captions are a bridge, not a replacement for a qualified interpreter.";
  $("status").textContent="Interpreter request note generated below."};
 $("speak").onclick=()=>speak($("capText").textContent);
 $("copyCap").onclick=()=>{navigator.clipboard.writeText($("capText").textContent);$("status").textContent="Caption copied"};
