@@ -83,7 +83,7 @@ dialog table{width:100%;border-collapse:collapse}dialog td{padding:7px 4px;borde
 </header>
 <section class="hero"><div class="heroIn">
 <div><h1>No interpreter at the counter?<br><span>Sign. Be understood. Get a signed reply.</span></h1></div>
-<div class="steps"><div><b>1</b>Sign to camera</div><div><b>2</b>IRIS 5 captions it</div><div><b>3</b>Desk replies in sign</div></div>
+<div class="steps"><div><b>1</b>Sign to camera</div><div><b>2</b>IRIS 5 captions it</div><div><b>3</b>Desk replies in sign</div><div><b>✓</b>Visitor confirms before staff act</div></div>
 </div></section>
 <main>
 <div>
@@ -111,6 +111,12 @@ dialog table{width:100%;border-collapse:collapse}dialog td{padding:7px 4px;borde
       <button id="copyCap">Copy</button>
       <button id="clearCap">Clear</button>
     </div>
+    <div class="row" aria-label="Confirm understanding">
+      <button id="confirmYes" class="primary">✓ Yes, that's right</button>
+      <button id="confirmAgain">↺ Sign again / type instead</button>
+      <button id="bookInterpreter">Book a human interpreter</button>
+    </div>
+    <p class="mut" style="margin:11px 0 0;font-size:13.5px"><b>Privacy &amp; consent:</b> nothing is recorded until you press Record, and no clip is sent until you press Translate. Transcripts stay in this browser and can be cleared below. AI captions support the conversation — they never replace a qualified interpreter for medical, legal or high-stakes decisions.</p>
   </section>
 
   <section class="card">
@@ -169,7 +175,7 @@ dialog table{width:100%;border-collapse:collapse}dialog td{padding:7px 4px;borde
 <tr><td><kbd>C</kbd></td><td>Start camera</td></tr>
 <tr><td><kbd>T</kbd></td><td>Translate sign → text</td></tr>
 <tr><td><kbd>S</kbd></td><td>Speak current caption</td></tr>
-<tr><td><kbd>1</kbd>–<kbd>4</kbd></td><td>Switch scene (Library / Cafeteria / Registrar / Emergency)</td></tr>
+<tr><td><kbd>1</kbd>–<kbd>5</kbd></td><td>Switch scene (Library / Cafeteria / Registrar / Clinic / Emergency)</td></tr>
 <tr><td><kbd>E</kbd></td><td>Toggle emergency mode</td></tr>
 <tr><td><kbd>D</kbd></td><td>Run guided demo</td></tr>
 <tr><td><kbd>Enter</kbd></td><td>Send typed reply (in reply box)</td></tr>
@@ -183,6 +189,7 @@ const SCENES={
  Library:["Please show your student ID.","Your book is due next Tuesday.","Study rooms are on the third floor.","I will book an interpreter for you.","That title is checked out — shall I reserve it?","Quiet floor is upstairs, group rooms downstairs."],
  Cafeteria:["Today's special is tomato pasta.","Allergy info is on the blue card.","Please tap your meal card here.","Water is free at the counter.","That dish contains peanuts.","Your balance is twelve dollars."],
  Registrar:["Your transcript will be ready in three days.","Please sign at the bottom.","Course changes close on Friday.","Bring your passport and admission letter.","Your new class is in Room 204.","I have updated your address."],
+ Clinic:["Where does it hurt? Point to the place.","Are you allergic to any medicine?","The doctor will see you in ten minutes.","Take one tablet twice a day, with food.","I will book a qualified interpreter for your appointment.","If pain gets worse tonight, come back or call this number."],
  Emergency:["Help is on the way.","Are you hurt? Point to where.","Stay here, do not move.","I am calling campus security now.","Can you breathe okay?","Write it down if signing is hard."]};
 const DEMO=[
  {text:"Hello, I need to renew my library card, please.",segs:[["Hello,",.97],["I need to renew my library card,",.93],["please.",.98]]},
@@ -322,10 +329,20 @@ $("translate").onclick=async()=>{const key=localStorage.signSpeakKey,url=$("vide
    st=>$("status").textContent="IRIS 5 "+st+"…");
   const out=extract(done);
   if(out.text){setCaption(out.text,"Signer",out.segs);
-   $("status").textContent="Translated by IRIS 5"+(typeof done.confidence==="number"?" · confidence "+Math.round(done.confidence*100)+"%":"")+
-    (done.usage?" · "+done.usage.input_seconds+"s billed":"")}
+   const conf=typeof done.confidence==="number"?done.confidence:null;
+   $("status").textContent="Translated by IRIS 5"+(conf!==null?" · confidence "+Math.round(conf*100)+"%":"")+
+    (done.usage?" · "+done.usage.input_seconds+"s billed":"")+
+    (conf!==null&&conf<0.75?" · Low confidence — ask the visitor to confirm or sign again before acting.":" · Ask the visitor: is that right?")}
   else $("status").textContent="IRIS 5 finished with no signing detected — move closer, keep hands and face in frame, try again.";
  }catch(e){$("status").textContent="Translation failed: "+e.message}};
+let lastCaption="";
+$("confirmYes").onclick=()=>{addMsg("Visitor confirmed: "+$("capText").textContent,"Signer");
+ $("status").textContent="Confirmed by visitor — safe for staff to act on this caption."};
+$("confirmAgain").onclick=()=>{$("status").textContent="Not confirmed — sign again closer to camera, or type below. Staff should not act on an unconfirmed caption.";
+ $("reply").focus()};
+$("bookInterpreter").onclick=()=>{deskReply("I will book a qualified interpreter for you.",true);
+ $("summaryOut").textContent="Interpreter request — "+scene+" desk, "+new Date().toLocaleString()+"\nVisitor said: "+($("capText").textContent||"—")+"\nHand this note to accessibility services. AI captions are a bridge, not a replacement for a qualified interpreter.";
+ $("status").textContent="Interpreter request note generated below."};
 $("speak").onclick=()=>speak($("capText").textContent);
 $("copyCap").onclick=()=>{navigator.clipboard.writeText($("capText").textContent);$("status").textContent="Caption copied"};
 $("clearCap").onclick=()=>{$("capText").textContent="";$("segs").innerHTML=""};
@@ -352,7 +369,7 @@ $("exportBtn").onclick=()=>download("signbridge-transcript.txt",
 $("exportJson").onclick=()=>download("signbridge-session.json",
  JSON.stringify({startedAt:startedAt.toISOString(),scene,messages:session},null,2),"application/json");
 $("newSession").onclick=()=>location.reload();
-$("clearHist").onclick=()=>{localStorage.removeItem("signBridgeSessions");renderHist()};
+$("clearHist").onclick=()=>{localStorage.removeItem("signBridgeSessions");session=[];$("log").innerHTML="";$("summaryOut").textContent="";updateStats();renderHist();$("status").textContent="History and current transcript cleared from this browser."};
 $("capSize").oninput=e=>{document.documentElement.style.setProperty("--cap-size",e.target.value+"px");
  $("capSizeVal").textContent=e.target.value+"px"};
 $("theme").onchange=e=>{document.body.classList.remove("light","hc");
@@ -370,6 +387,7 @@ $("demoBtn").onclick=async()=>{if(demoRunning)return;demoRunning=true;
  const step=async(t,fn)=>{$("status").textContent="Guided demo: "+t;await wait(900);fn&&fn();await wait(2100)};
  await step("A Deaf student arrives at the library desk and signs.",()=>$("sampleBtn").click());
  await wait(2600);
+ await step("Visitor confirms the caption before staff act.",()=>$("confirmYes").click());
  await step("Staff replies with one tap — large caption + ASL gloss.",()=>deskReply("Of course. Please show your student ID.",true));
  await step("Student signs a follow-up question.",()=>setCaption("My class moved. Can you check the new room?","Signer",DEMO[1].segs));
  await wait(1600);
@@ -383,7 +401,7 @@ document.addEventListener("keydown",e=>{
  if(k==="c")$("startCam").click();else if(k==="t")$("translate").click();
  else if(k==="s")$("speak").click();else if(k==="e")$("emgBtn").click();
  else if(k==="d")$("demoBtn").click();
- else if(["1","2","3","4"].includes(k)){scene=Object.keys(SCENES)[+k-1];
+ else if(["1","2","3","4","5"].includes(k)){scene=Object.keys(SCENES)[+k-1];
   $("stScene").textContent=scene;renderScenes();renderPhrases()}});
 let proxyLive=false;
 function refreshMode2(){const b=$("mode");

@@ -4,7 +4,12 @@ Two-way ASL communication for campus service counters, powered by the
 Sign-Speak IRIS 5 API. A Deaf visitor signs to the camera; IRIS 5 returns
 timed English captions with confidence. Front-desk staff reply by typing,
 tapping a scene phrase, or speaking — the reply is shown large, as an ASL
-gloss sequence, and as a generated sign-avatar video.
+gloss sequence, and as a generated sign-avatar video. The visitor confirms
+the caption before staff act; low-confidence results prompt a re-sign.
+Five scenes (library, cafeteria, registrar, clinic, emergency), one-tap
+qualified-interpreter booking, and explicit privacy/consent controls:
+nothing records or is sent until the visitor presses Record / Translate,
+and transcripts stay in the browser.
 
 ## Run locally
 
