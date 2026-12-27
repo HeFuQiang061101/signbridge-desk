@@ -113,6 +113,7 @@ dialog table{width:100%;border-collapse:collapse}dialog td{padding:7px 4px;borde
     </div>
     <div class="row" aria-label="Confirm understanding">
       <button id="confirmYes" class="primary">✓ Yes, that's right</button>
+      <button id="fixCaption">✎ Fix a word</button>
       <button id="confirmAgain">↺ Sign again / type instead</button>
       <button id="bookInterpreter">Book a human interpreter</button>
     </div>
@@ -338,6 +339,19 @@ $("translate").onclick=async()=>{const key=localStorage.signSpeakKey,url=$("vide
 let lastCaption="";
 $("confirmYes").onclick=()=>{addMsg("Visitor confirmed: "+$("capText").textContent,"Signer");
  $("status").textContent="Confirmed by visitor — safe for staff to act on this caption."};
+let captionBeforeFix="";
+$("fixCaption").onclick=()=>{const cap=$("capText"),btn=$("fixCaption");
+ if(cap.contentEditable!=="true"){captionBeforeFix=cap.textContent;cap.contentEditable="true";cap.focus();
+  document.execCommand&&document.execCommand("selectAll",false,null);
+  btn.textContent="✓ Save correction";
+  $("status").textContent="Visitor is fixing the caption — staff act only on the corrected version.";return}
+ cap.contentEditable="false";btn.textContent="✎ Fix a word";
+ const fixed=cap.textContent.trim();if(!fixed){cap.textContent=captionBeforeFix;
+  $("status").textContent="Correction was empty — original caption kept.";return}
+ cap.textContent=fixed;
+ if(fixed!==captionBeforeFix){addMsg("Visitor corrected caption to: "+fixed+" (AI first read: "+captionBeforeFix+")","Signer");
+  $("status").textContent="Corrected by visitor — this corrected version is what staff should act on."}
+ else $("status").textContent="Caption unchanged — ask the visitor to confirm."};
 $("confirmAgain").onclick=()=>{$("status").textContent="Not confirmed — sign again closer to camera, or type below. Staff should not act on an unconfirmed caption.";
  $("reply").focus()};
 $("bookInterpreter").onclick=()=>{const visitorSaid=$("capText").textContent||"—";deskReply("I will book a qualified interpreter for you.",true);
