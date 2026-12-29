@@ -106,6 +106,7 @@ dialog table{width:100%;border-collapse:collapse}dialog td{padding:7px 4px;borde
     <p class="status" id="status" role="status">Ready</p>
     <div class="caption" id="caption" aria-live="polite"><div><small id="capWho">Caption</small><span id="capText">Your words, understood.</span></div></div>
     <div class="segs" id="segs" aria-label="Caption segments with confidence"></div>
+    <p id="riskNote" role="alert" hidden style="margin:10px 0 0;padding:10px 12px;border:1px solid #d97706;border-radius:12px;background:rgba(217,119,6,.12);font-size:14px;font-weight:650"></p>
     <div class="row">
       <button id="speak">🔊 Speak caption <kbd>S</kbd></button>
       <button id="copyCap">Copy</button>
@@ -204,8 +205,16 @@ function addMsg(t,who){const d=document.createElement("div");d.className="msg"+(
  d.innerHTML='<span class="who">'+who+" · "+now()+"</span>";d.append(document.createTextNode(t));
  $("log").append(d);$("log").scrollTop=1e9;
  session.push({who,text:t,at:new Date().toISOString(),scene});saveSession();updateStats()}
+function riskWords(t){const seen=[],re=/\b(?:not|no|never|none|nobody|nothing|neither|nor|cannot|can't|won't|don't|doesn't|didn't|isn't|aren't|wasn't|weren't|haven't|hasn't|hadn't|shouldn't|wouldn't|couldn't|without|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december|today|tomorrow|yesterday|dollars?)\b|\$?\d(?:[\d,:./-]*\d)?/gi;
+ for(const m of t.matchAll(re)){const w=m[0];if(!seen.some(x=>x.toLowerCase()===w.toLowerCase()))seen.push(w);if(seen.length>=6)break}
+ return seen}
+function showRisk(t){const rn=$("riskNote"),risk=riskWords(t);
+ if(risk.length){rn.hidden=false;
+  rn.textContent="⚠ Double-check "+risk.map(w=>"“"+w+"”").join(", ")+" — one misread word can flip the meaning. Visitor: confirm or fix before staff act."}
+ else rn.hidden=true}
 function setCaption(t,who,segs){
  $("capWho").textContent=who+" · "+now();$("capText").textContent=t;
+ if(who==="Signer")showRisk(t);else $("riskNote").hidden=true;
  renderSegs(segs||[[t,null]]);
  if(who==="Signer"){lastSignerAt=Date.now();if($("autoSpeak").checked)speak(t)}
  if(who==="Desk"&&lastSignerAt){respTimes.push((Date.now()-lastSignerAt)/1000);lastSignerAt=0}
@@ -348,7 +357,7 @@ $("fixCaption").onclick=()=>{const cap=$("capText"),btn=$("fixCaption");
  cap.contentEditable="false";btn.textContent="✎ Fix a word";
  const fixed=cap.textContent.trim();if(!fixed){cap.textContent=captionBeforeFix;
   $("status").textContent="Correction was empty — original caption kept.";return}
- cap.textContent=fixed;
+ cap.textContent=fixed;showRisk(fixed);
  if(fixed!==captionBeforeFix){addMsg("Visitor corrected caption to: "+fixed+" (AI first read: "+captionBeforeFix+")","Signer");
   $("status").textContent="Corrected by visitor — this corrected version is what staff should act on."}
  else $("status").textContent="Caption unchanged — ask the visitor to confirm."};
@@ -359,7 +368,7 @@ $("bookInterpreter").onclick=()=>{const visitorSaid=$("capText").textContent||"�
  $("status").textContent="Interpreter request note generated below."};
 $("speak").onclick=()=>speak($("capText").textContent);
 $("copyCap").onclick=()=>{navigator.clipboard.writeText($("capText").textContent);$("status").textContent="Caption copied"};
-$("clearCap").onclick=()=>{$("capText").textContent="";$("segs").innerHTML=""};
+$("clearCap").onclick=()=>{$("capText").textContent="";$("segs").innerHTML="";$("riskNote").hidden=true};
 $("sendReply").onclick=()=>{const v=$("reply").value.trim();if(v){deskReply(v);$("reply").value=""}};
 $("reply").addEventListener("keydown",e=>{if(e.key==="Enter")$("sendReply").click()});
 $("micBtn").onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
